@@ -78,4 +78,50 @@ func DeductCredits(ctx context.Context, client *glide.Client, balKey, idempotenc
 	}, nil
 }
 
-// Todo: Write function to invoke the valkey function for add, deduct, get balance
+func AddCredits(ctx context.Context, client *glide.Client, balKey, idempotencyKey, streamKey, amt, txnID, userID string) (*Result, error) {
+	val, err := client.FCallWithKeysAndArgs(ctx, "addCredits", []string{balKey, idempotencyKey, streamKey}, []string{amt, txnID, userID})
+	if err != nil {
+		log.Printf("err execeuting addCredits command: %v", err)
+		return &Result{}, err
+	}
+
+	arr, ok := val.([]any)
+	if !ok {
+		log.Fatalf("unexpected type: %T", val)
+	}
+
+	status := arr[0].(int64) // Lua number → int64
+	code := arr[1].(string)  // same
+
+	var balance int64
+	if len(arr) == 3 {
+		balance = arr[2].(int64)
+	}
+	return &Result{
+		status, code, balance,
+	}, nil
+}
+
+func GetBalance(ctx context.Context, client *glide.Client, balKey string) (*Result, error) {
+	val, err := client.FCallWithKeysAndArgs(ctx, "getBalance", []string{balKey}, []string{})
+	if err != nil {
+		log.Printf("err execeuting getBalance command: %v", err)
+		return &Result{}, err
+	}
+
+	arr, ok := val.([]any)
+	if !ok {
+		log.Fatalf("unexpected type: %T", val)
+	}
+
+	status := arr[0].(int64) // Lua number → int64
+	code := arr[1].(string)  // same
+
+	var balance int64
+	if len(arr) == 3 {
+		balance = arr[2].(int64)
+	}
+	return &Result{
+		status, code, balance,
+	}, nil
+}
